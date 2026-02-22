@@ -3,7 +3,9 @@ package main
 import (
 	"database/sql"
 	"fmt"
+	"gin-framework/database"
 	"gin-framework/routers"
+	"os"
 
 	_ "github.com/lib/pq"
 )
@@ -22,8 +24,13 @@ var (
 )
 
 func main() {
-	psqlInfo := fmt.Sprintf("host=%s port=%d user=%s "+
-		"password=%s dbname=%s sslmode=disable", host, port, user, password, dbname)
+	psqlInfo := fmt.Sprintf("host=%s port=%s user=%s "+
+		"password=%s dbname=%s sslmode=disable",
+		os.Getenv("PGHOST"),
+		os.Getenv("PGPORT"),
+		os.Getenv("PGUSER"),
+		os.Getenv("PGPASSWORD"),
+		os.Getenv("PGDATABASE"))
 
 	db, err = sql.Open("postgres", psqlInfo)
 	if err != nil {
@@ -35,8 +42,10 @@ func main() {
 		panic(err)
 	}
 
+	database.DBMigrate(db)
 	fmt.Println("Connected to database")
-	var PORT = ":8080"
+	defer db.Close()
 
-	routers.StartServer(db).Run(PORT)
+	router := routers.StartServer(db)
+	router.Run(":" + os.Getenv("PORT"))
 }
